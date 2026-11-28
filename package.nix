@@ -9,6 +9,7 @@
   crocoddyl,
   doctest,
   eigen,
+  example-robot-data,
   jrl-cmakemodules,
   pinocchio,
   python3,
@@ -48,7 +49,10 @@ stdenv.mkDerivation (finalAttrs: {
     tomlplusplus
   ];
 
-  checkInputs = [ doctest ];
+  checkInputs = [
+    doctest
+    example-robot-data
+  ];
 
   # Checks the test files against the generated editor schema.
   nativeCheckInputs = [ taplo ];
