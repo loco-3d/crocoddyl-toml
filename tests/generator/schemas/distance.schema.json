@@ -1,0 +1,55 @@
+{
+  "description": "A sample downstream residual: distance between two frames.",
+  "type": "object",
+  "properties": {
+    "frames": {
+      "description": "The two frames.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "margin": {
+      "description": "Safety margin, in meters.",
+      "type": "number",
+      "default": 0.01
+    },
+    "scale": {
+      "description": "Optional scale.",
+      "type": "number"
+    },
+    "steps": {
+      "description": "Number of steps.",
+      "type": "integer",
+      "default": 3
+    },
+    "mode": {
+      "description": "Mode.",
+      "type": "string",
+      "enum": [
+        "fast",
+        "exact"
+      ],
+      "default": "exact"
+    },
+    "gains": {
+      "description": "Gains, one per residual component.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-size": "nr",
+      "x-scalar-broadcast": true,
+      "default": [
+        1,
+        2
+      ]
+    }
+  },
+  "required": [
+    "frames"
+  ],
+  "additionalProperties": false
+}
