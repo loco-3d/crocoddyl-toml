@@ -7,11 +7,13 @@ on:
 jobs:
   build:
     strategy:
+      # Report every distribution, not only the first failure.
+      fail-fast: false
       matrix:
         env:
           # No toml++ package on Ubuntu 22.04: build the pinned release.
           - ROS_DISTRO: humble
-            ADDITIONAL_DEBS: doctest-dev
+            ADDITIONAL_DEBS: doctest-dev git
             BEFORE_BUILD_TARGET_WORKSPACE: >-
               git clone --depth 1 --branch v3.4.0
               https://github.com/marzer/tomlplusplus /tmp/tomlplusplus &&
