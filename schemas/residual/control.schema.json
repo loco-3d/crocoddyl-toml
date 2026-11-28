@@ -1,0 +1,15 @@
+{
+  "description": "Difference between the control and a reference control (crocoddyl::ResidualModelControl).",
+  "type": "object",
+  "properties": {
+    "uref": {
+      "description": "Reference control. Default: zero.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-size": "nu"
+    }
+  },
+  "additionalProperties": false
+}

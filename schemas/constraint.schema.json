@@ -1,0 +1,18 @@
+{
+  "description": "A constraint item: one constraint type, chosen by `type`, with its keys and the keys below.",
+  "type": "object",
+  "x-family": "constraint",
+  "properties": {
+    "type": {
+      "description": "Constraint type.",
+      "type": "string",
+      "default": "residual"
+    },
+    "active": {
+      "description": "Whether the constraint item is active.",
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "additionalProperties": false
+}

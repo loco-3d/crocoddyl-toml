@@ -1,0 +1,42 @@
+{
+  "description": "Velocity error of a frame (crocoddyl::ResidualModelFrameVelocity).",
+  "type": "object",
+  "properties": {
+    "frame": {
+      "description": "Name of the frame in the robot model.",
+      "type": "string"
+    },
+    "twist": {
+      "description": "Reference velocity [vx, vy, vz, wx, wy, wz]: linear part first, as pinocchio::Motion.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 6,
+      "maxItems": 6,
+      "x-cpp-type": "pinocchio::Motion",
+      "default": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "reference_frame": {
+      "description": "Frame in which the velocity is expressed.",
+      "type": "string",
+      "enum": [
+        "world",
+        "local",
+        "local_world_aligned"
+      ],
+      "default": "world"
+    }
+  },
+  "required": [
+    "frame"
+  ],
+  "additionalProperties": false
+}

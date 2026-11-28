@@ -1,0 +1,31 @@
+{
+  "description": "A cost item: weight * activation(residual).",
+  "type": "object",
+  "properties": {
+    "weight": {
+      "description": "Weight of the cost item.",
+      "type": "number",
+      "default": 1.0
+    },
+    "active": {
+      "description": "Whether the cost item is active.",
+      "type": "boolean",
+      "default": true
+    },
+    "residual": {
+      "description": "Residual model.",
+      "x-family": "residual"
+    },
+    "activation": {
+      "description": "Activation model applied to the residual. Default: quad.",
+      "x-family": "activation",
+      "default": {
+        "type": "quad"
+      }
+    }
+  },
+  "required": [
+    "residual"
+  ],
+  "additionalProperties": false
+}

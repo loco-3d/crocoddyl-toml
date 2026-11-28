@@ -1,0 +1,30 @@
+{
+  "description": "Rotation error of a frame (crocoddyl::ResidualModelFrameRotation).",
+  "type": "object",
+  "properties": {
+    "frame": {
+      "description": "Name of the frame in the robot model.",
+      "type": "string"
+    },
+    "quaternion": {
+      "description": "Reference rotation in the world frame, as a unit quaternion [x, y, z, w] (w last).",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "x-cpp-type": "Eigen::Quaterniond",
+      "default": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "required": [
+    "frame"
+  ],
+  "additionalProperties": false
+}

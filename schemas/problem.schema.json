@@ -1,0 +1,23 @@
+{
+  "description": "A whole horizon: the running nodes, in order, then the terminal node.",
+  "type": "object",
+  "properties": {
+    "nodes": {
+      "description": "Running nodes, in order.",
+      "type": "array",
+      "items": {
+        "$ref": "problem_node.schema.json"
+      },
+      "minItems": 1
+    },
+    "terminal": {
+      "description": "Name of the model of the terminal node.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "nodes",
+    "terminal"
+  ],
+  "additionalProperties": false
+}

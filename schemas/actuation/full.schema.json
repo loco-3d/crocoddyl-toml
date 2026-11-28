@@ -1,0 +1,6 @@
+{
+  "description": "Every joint is actuated (crocoddyl::ActuationModelFull).",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

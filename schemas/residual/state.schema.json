@@ -1,0 +1,15 @@
+{
+  "description": "Difference between the state and a reference state (crocoddyl::ResidualModelState).",
+  "type": "object",
+  "properties": {
+    "xref": {
+      "description": "Reference state [q, v]. Default: the neutral configuration with zero velocity.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-size": "nx"
+    }
+  },
+  "additionalProperties": false
+}
