@@ -1,0 +1,6 @@
+/build*/
+/result*
+/.direnv/
+/.cache/
+/compile_commands.json
+__pycache__/
