@@ -12,6 +12,7 @@
   jrl-cmakemodules,
   pinocchio,
   python3,
+  taplo,
   tomlplusplus,
 }:
 
@@ -49,6 +50,9 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   checkInputs = [ doctest ];
+
+  # Checks the test files against the generated editor schema.
+  nativeCheckInputs = [ taplo ];
 
   cmakeFlags = [
     (lib.cmakeBool "BUILD_PYTHON_INTERFACE" false)
