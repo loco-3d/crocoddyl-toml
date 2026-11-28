@@ -27,6 +27,7 @@ stdenv.mkDerivation (finalAttrs: {
       ../include
       ../package.xml
       ../python
+      ../schemas
       ../src
       ../tests
     ];

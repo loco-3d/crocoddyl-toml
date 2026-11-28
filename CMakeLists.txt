@@ -39,13 +39,25 @@ add_project_dependency(pinocchio 4.1.0 REQUIRED)
 add_project_dependency(crocoddyl 3.2.0 REQUIRED)
 add_project_dependency(tomlplusplus 3.4.0 REQUIRED)
 
-# The code generator (T5.2) needs Python 3 at build time, standard library only.
-# find_package(Python3 REQUIRED COMPONENTS Interpreter) is added with it.
+# The code generator needs Python 3 at build time, standard library only.
+find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
+include(cmake/crocoddyl_toml_add_types.cmake)
 
 # Main Library
-set(${PROJECT_NAME}_HEADERS include/${PROJECT_NAME}/version.hpp)
+set(${PROJECT_NAME}_HEADERS
+    include/${PROJECT_NAME}/detail/parse.hpp
+    include/${PROJECT_NAME}/document.hpp
+    include/${PROJECT_NAME}/errors.hpp
+    include/${PROJECT_NAME}/spec.hpp
+    include/${PROJECT_NAME}/version.hpp
+)
 
-set(${PROJECT_NAME}_SOURCES src/toml_impl.cpp src/version.cpp)
+set(${PROJECT_NAME}_SOURCES
+    src/document.cpp
+    src/parse.cpp
+    src/toml_impl.cpp
+    src/version.cpp
+)
 
 add_library(
     ${PROJECT_NAME}
@@ -71,6 +83,61 @@ target_link_libraries(
         tomlplusplus::tomlplusplus
 )
 
+# The file structure, then the built-in types: one schema file each, from
+# which the build generates the structs, parsers and editor schema.
+_crocoddyl_toml_add_schemas(${PROJECT_NAME} ""
+    schemas/constraint.schema.json
+    schemas/cost.schema.json
+    schemas/model.schema.json
+    schemas/problem.schema.json
+    schemas/problem_node.schema.json
+)
+crocoddyl_toml_add_types(${PROJECT_NAME} FAMILY dynamics SCHEMAS
+    schemas/dynamics/free_fwd.schema.json
+)
+crocoddyl_toml_add_types(${PROJECT_NAME} FAMILY integrator SCHEMAS
+    schemas/integrator/euler.schema.json
+)
+crocoddyl_toml_add_types(${PROJECT_NAME} FAMILY actuation SCHEMAS
+    schemas/actuation/floating_base.schema.json
+    schemas/actuation/full.schema.json
+)
+crocoddyl_toml_add_types(${PROJECT_NAME} FAMILY residual SCHEMAS
+    schemas/residual/control.schema.json
+    schemas/residual/control_grav.schema.json
+    schemas/residual/frame_placement.schema.json
+    schemas/residual/frame_rotation.schema.json
+    schemas/residual/frame_translation.schema.json
+    schemas/residual/frame_velocity.schema.json
+    schemas/residual/state.schema.json
+)
+crocoddyl_toml_add_types(${PROJECT_NAME} FAMILY activation SCHEMAS
+    schemas/activation/quad.schema.json
+    schemas/activation/weighted_quad.schema.json
+)
+crocoddyl_toml_add_types(${PROJECT_NAME} FAMILY constraint SCHEMAS
+    schemas/constraint/control_limit.schema.json
+    schemas/constraint/residual.schema.json
+)
+get_target_property(
+    CROCODDYL_TOML_GENERATED_DIR
+    ${PROJECT_NAME}
+    CROCODDYL_TOML_GENERATED_DIR
+)
+get_target_property(
+    CROCODDYL_TOML_EDITOR_SCHEMA
+    ${PROJECT_NAME}
+    CROCODDYL_TOML_EDITOR_SCHEMA
+)
+
+# Downstream projects find crocoddyl_toml_add_types and the built-in schemas
+# (for their editor schema) through the package configuration.
+set(CROCODDYL_TOML_SCHEMA_DIR ${PROJECT_SOURCE_DIR}/schemas)
+set(PACKAGE_EXTRA_MACROS
+    "set(CROCODDYL_TOML_SCHEMA_DIR \"\${PACKAGE_PREFIX_DIR}/${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/schemas\")
+include(\"\${CMAKE_CURRENT_LIST_DIR}/crocoddyl_toml_add_types.cmake\")"
+)
+
 # Python bindings: reserved, there are none yet.
 if(BUILD_PYTHON_INTERFACE)
     message(FATAL_ERROR "BUILD_PYTHON_INTERFACE: no Python bindings yet")
@@ -86,4 +153,20 @@ install(
     TARGETS ${PROJECT_NAME}
     EXPORT ${TARGETS_EXPORT_NAME}
     DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+install(
+    DIRECTORY ${CROCODDYL_TOML_GENERATED_DIR}/include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+install(
+    FILES ${CROCODDYL_TOML_EDITOR_SCHEMA}
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}
+)
+install(
+    DIRECTORY schemas/
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/schemas
+)
+install(
+    FILES cmake/crocoddyl_toml_add_types.cmake cmake/crocoddyl_toml_generate.py
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
 )
