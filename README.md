@@ -3,10 +3,17 @@
 Describe [crocoddyl](https://github.com/loco-3d/crocoddyl) optimal control
 problems in TOML files, and build them in C++.
 
-**Status: work in progress.** Only the package skeleton exists: a placeholder
-library (`crocoddyl_toml::version()`), toml++ compiled once, and a doctest
-test. The file format, the schema files and the code generator are not
+**Status: work in progress.** Files are parsed and validated
+(`crocoddyl_toml::load_file`); building crocoddyl models from them is not
 implemented yet.
+
+Each type (a residual, an activation, ...) is defined once, by a JSON Schema
+file in `schemas/`. At build time, `cmake/crocoddyl_toml_generate.py` turns
+the schema files into C++ structs and strict parsers, and writes
+`crocoddyl-toml.schema.json`, the JSON Schema of a whole file. Installed in
+`share/crocoddyl-toml/`, it lets editors check a file as it is typed: start
+the file with `#:schema <path to crocoddyl-toml.schema.json>` (taplo, Even
+Better TOML).
 
 ## Build
 
