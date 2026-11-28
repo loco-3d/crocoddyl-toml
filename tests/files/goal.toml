@@ -1,0 +1,48 @@
+# The goal-reaching OCP of the documentation, for example-robot-data's panda.
+
+format = 1
+
+[models.running]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler"}
+actuation = {type = "full"}
+
+[models.running.costs.control_reg]
+weight = 1.0
+residual = {type = "control"}
+activation = {type = "weighted_quad", weights = 1.0}
+
+[models.running.costs.goal_tracking]
+weight = 1.0
+residual = {type = "frame_placement", frame = "panda_hand"}
+activation = {type = "weighted_quad", weights = 1.0}
+
+[models.running.costs.state_reg]
+weight = 1.0
+residual = {type = "state"}
+activation = {type = "weighted_quad", weights = 1.0}
+
+[models.terminal]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler"}
+actuation = {type = "full"}
+
+[models.terminal.costs.goal_tracking]
+weight = 1.0
+residual = {type = "frame_placement", frame = "panda_hand"}
+activation = {type = "weighted_quad", weights = 1.0}
+
+[models.terminal.costs.state_reg]
+weight = 1.0
+residual = {type = "state"}
+activation = {type = "weighted_quad", weights = 1.0}
+
+[my_controller]
+update = ["state_reg"]
+
+[problem]
+nodes = [
+  {model = "running", count = 20, dt = 0.01},
+  {model = "running", count = 10, dt = 0.02}
+]
+terminal = "terminal"
