@@ -25,7 +25,8 @@ target_link_libraries(
         example-robot-data::example-robot-data
 )
 foreach(test build build_types)
-    add_unit_test(${test} ${test}.cpp)
+    add_executable(${test} ${test}.cpp)
+    add_test(NAME ${test} COMMAND ${test})
     target_link_libraries(${test} PRIVATE test_robot doctest::doctest)
     target_compile_definitions(
         ${test}

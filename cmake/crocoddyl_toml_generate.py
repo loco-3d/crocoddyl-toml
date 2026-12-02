@@ -586,10 +586,10 @@ def generate_header(target, struct):
             f"/// sources of {target}; registered with the type.\n"
             f"std::shared_ptr<{model}> build(\n"
             f"    const {schema.struct}& spec, const {LIB}{args}& args,\n"
-            f"    const {LIB}Where& where);\n"
+            f"    const {LIB}Where& where);"
         )
-    out.append(f"\n}}  // namespace {identifier(target)}\n")
-    return "".join(out)
+    out.append(f"\n}}  // namespace {identifier(target)}")
+    return "\n".join(out) + "\n"
 
 
 def generate_source(target, struct):
@@ -675,11 +675,11 @@ def generate_registration(target, structs):
         if s.schema.family:
             model, args = FAMILIES[s.schema.family]
             source += [
-                f"    {DETAIL}register_type(\n",
-                f'        "{s.schema.family}", "{s.schema.name}",\n',
-                f"        &{DETAIL}parse_as<{s.schema.struct}>,\n",
-                f"        {DETAIL}erase_build<{s.schema.struct}, {model},\n",
-                f"                            {LIB}{args}>(&build));\n",
+                f"    {DETAIL}register_type(",
+                f'        "{s.schema.family}", "{s.schema.name}",',
+                f"        &{DETAIL}parse_as<{s.schema.struct}>,",
+                f"        {DETAIL}erase_build<{s.schema.struct}, {model},",
+                f"                            {LIB}{args}>(&build));",
             ]
     source += ["  });\n}", f"\n}}  // namespace {ident}"]
     return "\n".join(header) + "\n", "\n".join(source) + "\n"

@@ -15,8 +15,7 @@ jrl_option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 jrl_option(BUILD_TESTING "Build unit tests" OFF)
 
 # Dependencies.
-# crocoddyl's installed config links OpenMP without looking it up.
-find_package(OpenMP COMPONENTS CXX)
+jrl_find_package(OpenMP COMPONENTS CXX)
 jrl_find_package(Eigen3 CONFIG REQUIRED EXPECTED_TARGETS Eigen3::Eigen)
 jrl_find_package(
     pinocchio
@@ -38,43 +37,29 @@ jrl_find_package(
 )
 
 # The code generator needs Python 3 at build time, standard library only.
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
+jrl_find_package(Python3 REQUIRED COMPONENTS Interpreter)
 include(cmake/crocoddyl_toml_add_types.cmake)
 
-# Main Library
-set(${PROJECT_NAME}_HEADERS
-    include/${PROJECT_NAME}/build.hpp
-    include/${PROJECT_NAME}/detail/parse.hpp
-    include/${PROJECT_NAME}/document.hpp
-    include/${PROJECT_NAME}/errors.hpp
-    include/${PROJECT_NAME}/spec.hpp
-    include/${PROJECT_NAME}/version.hpp
-)
-
+# Main library.
+add_library(${PROJECT_NAME})
+add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 # The build functions of the built-in types: one file per family, so that
 # each translation unit includes only its part of crocoddyl.
-set(${PROJECT_NAME}_SOURCES
-    src/build.cpp
-    src/build/activation.cpp
-    src/build/actuation.cpp
-    src/build/constraint.cpp
-    src/build/dynamics.cpp
-    src/build/integrator.cpp
-    src/build/residual.cpp
-    src/document.cpp
-    src/parse.cpp
-    src/toml_impl.cpp
-    src/version.cpp
-)
-
-add_library(
+target_sources(
     ${PROJECT_NAME}
-    ${${PROJECT_NAME}_SOURCES}
-    ${${PROJECT_NAME}_HEADERS}
+    PRIVATE
+        src/build.cpp
+        src/build/activation.cpp
+        src/build/actuation.cpp
+        src/build/constraint.cpp
+        src/build/dynamics.cpp
+        src/build/integrator.cpp
+        src/build/residual.cpp
+        src/document.cpp
+        src/parse.cpp
 )
-add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
-target_sources(${PROJECT_NAME} PRIVATE src/document.cpp src/parse.cpp)
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
+set_target_properties(${PROJECT_NAME} PROPERTIES VERSION ${PROJECT_VERSION})
 target_include_directories(
     ${PROJECT_NAME}
     PUBLIC
@@ -89,9 +74,6 @@ set_source_files_properties(
     src/build/actuation.cpp
     PROPERTIES COMPILE_DEFINITIONS NDEBUG
 )
-# toml++ is compiled once, in src/toml_impl.cpp, so that no other translation
-# unit pays for it. Users of the library must see the same setting.
-target_compile_definitions(${PROJECT_NAME} PUBLIC TOML_HEADER_ONLY=0)
 target_link_libraries(
     ${PROJECT_NAME}
     PUBLIC
@@ -114,6 +96,7 @@ jrl_target_headers(
     ${PROJECT_NAME}
     PUBLIC
     HEADERS
+        include/${PROJECT_NAME}/build.hpp
         include/${PROJECT_NAME}/detail/parse.hpp
         include/${PROJECT_NAME}/document.hpp
         include/${PROJECT_NAME}/errors.hpp

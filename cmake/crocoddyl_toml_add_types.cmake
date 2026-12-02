@@ -33,20 +33,17 @@ function(crocoddyl_toml_add_types target)
     endif()
     # list(FIND) rather than IN_LIST, which depends on policy CMP0057 and so
     # fails in a project or script that does not set it.
-    list(FIND CROCODDYL_TOML_FAMILIES "${arg_FAMILY}" family_index)
-    if(family_index EQUAL -1)
-        list(JOIN CROCODDYL_TOML_FAMILIES ", " families)
-        message(
-            FATAL_ERROR
-            "crocoddyl_toml_add_types: unknown family \"${arg_FAMILY}\" "
-            "(families: ${families})"
-        )
+    if(arg_FAMILY)
+        list(FIND CROCODDYL_TOML_FAMILIES "${arg_FAMILY}" family_index)
+        if(family_index EQUAL -1)
+            list(JOIN CROCODDYL_TOML_FAMILIES ", " families)
+            message(
+                FATAL_ERROR
+                "crocoddyl_toml_add_types: unknown family \"${arg_FAMILY}\" "
+                "(families: ${families})"
+            )
+        endif()
     endif()
-    _crocoddyl_toml_add_schemas(${target} "${arg_FAMILY}" ${arg_SCHEMAS})
-endfunction()
-
-# FAMILY "" is for the structural schemas, crocoddyl-toml's own.
-function(_crocoddyl_toml_add_schemas target family)
     get_property(started TARGET ${target} PROPERTY CROCODDYL_TOML_SCHEMAS SET)
     if(NOT started)
         set(dir "${CMAKE_CURRENT_BINARY_DIR}/crocoddyl_toml/${target}")
