@@ -7,7 +7,7 @@
 #include "crocoddyl-toml/config.hpp"
 
 TEST_CASE("the generated config header has the project version") {
-  CHECK(std::string_view(CROCODDYL_TOML_VERSION) == "0.0.0");
+  CHECK(std::string_view(CROCODDYL_TOML_VERSION) == "0.0.1");
 }
 
 TEST_CASE("toml++ is linked") {
