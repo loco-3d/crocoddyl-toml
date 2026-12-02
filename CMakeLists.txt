@@ -151,10 +151,14 @@ get_target_property(
     CROCODDYL_TOML_EDITOR_SCHEMA
 )
 
+# The built-in schemas, for the editor schema of the test library adding a type.
+set(CROCODDYL_TOML_SCHEMA_DIR ${PROJECT_SOURCE_DIR}/schemas)
+
 # Unit tests.
 if(BUILD_TESTING)
     enable_testing()
     add_subdirectory(tests)
+    add_subdirectory(examples)
 endif()
 
 # Installation. Downstream projects find crocoddyl_toml_add_types and the
@@ -162,7 +166,6 @@ endif()
 # configuration; the schema directory is found relative to it, which also
 # holds for absolute install directories (nix passes them).
 set(CROCODDYL_TOML_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
-set(CROCODDYL_TOML_SCHEMA_DIR ${PROJECT_SOURCE_DIR}/schemas)
 file(
     RELATIVE_PATH
     CROCODDYL_TOML_SCHEMA_DIR_FROM_CONFIG

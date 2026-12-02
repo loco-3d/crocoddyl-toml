@@ -1,0 +1,49 @@
+# Move the hand of example-robot-data's panda arm to a point.
+#
+# Try it (see the README, "Try it in five minutes"):
+# ./build/examples/goal_reaching examples/goal_reaching.toml
+# then change a number below and run it again: no recompilation.
+
+# Version of the file format. Always 1 for now.
+format = 1
+
+# A model is one node of the horizon: its dynamics, how it is integrated in
+# time, the actuation, and a sum of costs. Give each model a name; the
+# [problem] table below uses the names.
+[models.running]
+dynamics = {type = "free_fwd"} # pinocchio forward dynamics, no contact
+integrator = {type = "euler"}
+actuation = {type = "full"} # every joint has a motor
+
+[models.running.costs.effort]
+weight = 0.001
+residual = {type = "control_grav"} # torques beyond what holds the arm against gravity
+
+# Each cost is a residual (what should be zero), squared and weighted.
+# The name after "costs." is yours: it only names the cost.
+[models.running.costs.goal]
+weight = 10.0
+residual = {type = "frame_translation", frame = "panda_hand", translation = [0.4, 0.2, 0.6]}
+
+[models.running.costs.posture]
+weight = 0.1
+residual = {type = "state"} # stay near the zero configuration, at rest
+
+# The last node: no control, so only state costs, and a stronger goal.
+[models.terminal]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler"}
+actuation = {type = "full"}
+
+[models.terminal.costs.goal]
+weight = 1000.0
+residual = {type = "frame_translation", frame = "panda_hand", translation = [0.4, 0.2, 0.6]}
+
+[models.terminal.costs.posture]
+weight = 0.1
+residual = {type = "state"}
+
+# The horizon: 100 running nodes of 10 ms (one second), then the terminal one.
+[problem]
+nodes = [{model = "running", count = 100, dt = 0.01}]
+terminal = "terminal"

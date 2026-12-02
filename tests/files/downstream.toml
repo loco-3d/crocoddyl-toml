@@ -1,0 +1,12 @@
+# Uses com_position, a residual of the downstream test library.
+
+format = 1
+
+[models.running]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler"}
+actuation = {type = "full"}
+
+[models.running.costs.com]
+weight = 2.0
+residual = {type = "com_position", cref = [0.1, 0.0, 0.5]}

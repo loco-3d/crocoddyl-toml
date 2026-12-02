@@ -34,6 +34,29 @@ foreach(test build build_types)
     )
 endforeach()
 
+# A library adding its own residual, as downstream projects do.
+add_library(downstream STATIC downstream/com_position.cpp)
+crocoddyl_toml_add_types(downstream FAMILY residual SCHEMAS
+    downstream/residual/com_position.schema.json
+)
+get_target_property(
+    DOWNSTREAM_EDITOR_SCHEMA
+    downstream
+    CROCODDYL_TOML_EDITOR_SCHEMA
+)
+add_executable(downstream_types downstream.cpp)
+add_test(NAME downstream_types COMMAND downstream_types)
+target_link_libraries(
+    downstream_types
+    PRIVATE downstream test_robot doctest::doctest
+)
+target_compile_definitions(
+    downstream_types
+    PRIVATE
+        TEST_FILES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/files"
+        DOWNSTREAM_EDITOR_SCHEMA="${DOWNSTREAM_EDITOR_SCHEMA}"
+)
+
 # The generator alone, on sample schemas, and its determinism.
 add_test(
     NAME generator
@@ -78,6 +101,12 @@ if(TAPLO)
     set_tests_properties(
         taplo_rejects_unknown_key
         PROPERTIES PASS_REGULAR_EXPRESSION "unknown_key\\.toml:10:39"
+    )
+    add_test(
+        NAME taplo_accepts_downstream_types
+        COMMAND
+            ${TAPLO} check --schema "file://${DOWNSTREAM_EDITOR_SCHEMA}"
+            ${CMAKE_CURRENT_SOURCE_DIR}/files/downstream.toml
     )
     # The lower bounds: weight, weights' items, count and dt, in this order.
     add_test(
