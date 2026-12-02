@@ -1,8 +1,10 @@
-# crocoddyl_toml_add_types(<target> FAMILY <family> SCHEMAS <files...>)
+# crocoddyl_toml_add_types(<target> [FAMILY <family>] SCHEMAS <files...>)
 #
 # Adds types of <family> (dynamics, integrator, actuation, residual, activation
-# or constraint) to <target>, one per schema file <type>.schema.json. At build
-# time, crocoddyl_toml_generate.py writes the struct and parser of each type
+# or constraint) to <target>, one per schema file <type>.schema.json. Without
+# FAMILY, the schemas describe the file structure (models, cost items, ...):
+# only crocoddyl-toml itself has those. At build time,
+# crocoddyl_toml_generate.py writes the struct and parser of each schema
 # (header <target>/<family>/<type>.hpp), the function
 # register_<target>_types() (header <target>/types.hpp; `-` in <target>
 # becomes `_`) and the editor schema <target>.schema.json, whose path is the
@@ -13,17 +15,12 @@
 
 function(crocoddyl_toml_add_types target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "FAMILY" "SCHEMAS")
-    if(NOT arg_FAMILY OR NOT arg_SCHEMAS OR arg_UNPARSED_ARGUMENTS)
+    if(NOT arg_SCHEMAS OR arg_UNPARSED_ARGUMENTS)
         message(
             FATAL_ERROR
-            "usage: crocoddyl_toml_add_types(<target> FAMILY <family> SCHEMAS <files...>)"
+            "usage: crocoddyl_toml_add_types(<target> [FAMILY <family>] SCHEMAS <files...>)"
         )
     endif()
-    _crocoddyl_toml_add_schemas(${target} "${arg_FAMILY}" ${arg_SCHEMAS})
-endfunction()
-
-# FAMILY "" is for the structural schemas, crocoddyl-toml's own.
-function(_crocoddyl_toml_add_schemas target family)
     get_property(started TARGET ${target} PROPERTY CROCODDYL_TOML_SCHEMAS SET)
     if(NOT started)
         set(dir "${CMAKE_CURRENT_BINARY_DIR}/crocoddyl_toml/${target}")
@@ -41,12 +38,12 @@ function(_crocoddyl_toml_add_schemas target family)
                 "cmake_language(DEFER CALL _crocoddyl_toml_generate [[${target}]])"
         )
     endif()
-    foreach(schema IN LISTS ARGN)
+    foreach(schema IN LISTS arg_SCHEMAS)
         cmake_path(ABSOLUTE_PATH schema NORMALIZE)
         set_property(
             TARGET ${target}
             APPEND
-            PROPERTY CROCODDYL_TOML_SCHEMAS "${family}=${schema}"
+            PROPERTY CROCODDYL_TOML_SCHEMAS "${arg_FAMILY}=${schema}"
         )
     endforeach()
 endfunction()

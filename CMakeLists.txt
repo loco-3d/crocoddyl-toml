@@ -1,79 +1,57 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Project properties
-set(PROJECT_NAMESPACE loco-3d)
-set(PROJECT_NAME crocoddyl-toml)
-set(PROJECT_DESCRIPTION
-    "Optimal control problem descriptions in TOML for crocoddyl"
+project(
+    crocoddyl-toml
+    VERSION 0.0.0
+    DESCRIPTION "Optimal control problem descriptions in TOML for crocoddyl"
+    HOMEPAGE_URL "https://github.com/loco-3d/crocoddyl-toml"
+    LANGUAGES CXX
 )
-set(PROJECT_URL https://github.com/${PROJECT_NAMESPACE}/${PROJECT_NAME})
 
-# Project options
-option(BUILD_PYTHON_INTERFACE "Build the python binding" OFF)
-option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
-
-# Project configuration
-set(PROJECT_USE_CMAKE_EXPORT TRUE)
-set(CUSTOM_HEADER_DIR ${PROJECT_NAME})
-
-# JRL-cmakemodule setup
 find_package(jrl-cmakemodules REQUIRED CONFIG)
-get_property(
-    JRL_CMAKE_MODULES
-    TARGET jrl-cmakemodules::jrl-cmakemodules
-    PROPERTY INTERFACE_INCLUDE_DIRECTORIES
-)
-include("${JRL_CMAKE_MODULES}/base.cmake")
+jrl_configure_defaults()
 
-# Project definition
-compute_project_args(PROJECT_ARGS LANGUAGES CXX)
-project(${PROJECT_NAME} ${PROJECT_ARGS})
-check_minimal_cxx_standard(17 ENFORCE)
+jrl_option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
+jrl_option(BUILD_TESTING "Build unit tests" OFF)
 
-# Project dependencies. The minimums are the oldest versions found on NixOS and
-# on Ubuntu 22.04, 24.04 and 26.04.
+# Dependencies.
 # crocoddyl's installed config links OpenMP without looking it up.
 find_package(OpenMP COMPONENTS CXX)
-add_project_dependency(Eigen3 3.4 REQUIRED)
-add_project_dependency(pinocchio 4.1.0 REQUIRED)
-add_project_dependency(crocoddyl 3.2.0 REQUIRED)
-add_project_dependency(tomlplusplus 3.4.0 REQUIRED)
+jrl_find_package(Eigen3 CONFIG REQUIRED EXPECTED_TARGETS Eigen3::Eigen)
+jrl_find_package(
+    pinocchio
+    CONFIG
+    REQUIRED
+    EXPECTED_TARGETS pinocchio::pinocchio
+)
+jrl_find_package(
+    crocoddyl
+    CONFIG
+    REQUIRED
+    EXPECTED_TARGETS crocoddyl::crocoddyl
+)
+jrl_find_package(
+    tomlplusplus
+    CONFIG
+    REQUIRED
+    EXPECTED_TARGETS tomlplusplus::tomlplusplus
+)
 
 # The code generator needs Python 3 at build time, standard library only.
-find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 include(cmake/crocoddyl_toml_add_types.cmake)
 
-# Main Library
-set(${PROJECT_NAME}_HEADERS
-    include/${PROJECT_NAME}/detail/parse.hpp
-    include/${PROJECT_NAME}/document.hpp
-    include/${PROJECT_NAME}/errors.hpp
-    include/${PROJECT_NAME}/spec.hpp
-    include/${PROJECT_NAME}/version.hpp
-)
-
-set(${PROJECT_NAME}_SOURCES
-    src/document.cpp
-    src/parse.cpp
-    src/toml_impl.cpp
-    src/version.cpp
-)
-
-add_library(
-    ${PROJECT_NAME}
-    ${${PROJECT_NAME}_SOURCES}
-    ${${PROJECT_NAME}_HEADERS}
-)
+# Main library.
+add_library(${PROJECT_NAME})
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
+target_sources(${PROJECT_NAME} PRIVATE src/document.cpp src/parse.cpp)
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
 target_include_directories(
     ${PROJECT_NAME}
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
-# toml++ is compiled once, in src/toml_impl.cpp, so that no other translation
-# unit pays for it. Users of the library must see the same setting.
-target_compile_definitions(${PROJECT_NAME} PUBLIC TOML_HEADER_ONLY=0)
 target_link_libraries(
     ${PROJECT_NAME}
     PUBLIC
@@ -82,10 +60,30 @@ target_link_libraries(
         crocoddyl::crocoddyl
         tomlplusplus::tomlplusplus
 )
+# A compiled toml++ (a shared library, as in nix or Debian) brings its own
+# implementation. A header-only one is compiled once, in src/toml_impl.cpp,
+# so that no other translation unit pays for it; users of the library must
+# then see the same setting.
+get_target_property(TOMLPLUSPLUS_TYPE tomlplusplus::tomlplusplus TYPE)
+if(TOMLPLUSPLUS_TYPE STREQUAL "INTERFACE_LIBRARY")
+    target_sources(${PROJECT_NAME} PRIVATE src/toml_impl.cpp)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC TOML_HEADER_ONLY=0)
+endif()
+jrl_target_generate_config_header(${PROJECT_NAME} PUBLIC)
+jrl_target_headers(
+    ${PROJECT_NAME}
+    PUBLIC
+    HEADERS
+        include/${PROJECT_NAME}/detail/parse.hpp
+        include/${PROJECT_NAME}/document.hpp
+        include/${PROJECT_NAME}/errors.hpp
+        include/${PROJECT_NAME}/spec.hpp
+    BASE_DIRS include
+)
 
 # The file structure, then the built-in types: one schema file each, from
 # which the build generates the structs, parsers and editor schema.
-_crocoddyl_toml_add_schemas(${PROJECT_NAME} ""
+crocoddyl_toml_add_types(${PROJECT_NAME} SCHEMAS
     schemas/constraint.schema.json
     schemas/cost.schema.json
     schemas/model.schema.json
@@ -130,29 +128,23 @@ get_target_property(
     CROCODDYL_TOML_EDITOR_SCHEMA
 )
 
-# Downstream projects find crocoddyl_toml_add_types and the built-in schemas
-# (for their editor schema) through the package configuration.
-set(CROCODDYL_TOML_SCHEMA_DIR ${PROJECT_SOURCE_DIR}/schemas)
-set(PACKAGE_EXTRA_MACROS
-    "set(CROCODDYL_TOML_SCHEMA_DIR \"\${PACKAGE_PREFIX_DIR}/${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/schemas\")
-include(\"\${CMAKE_CURRENT_LIST_DIR}/crocoddyl_toml_add_types.cmake\")"
-)
-
-# Python bindings: reserved, there are none yet.
-if(BUILD_PYTHON_INTERFACE)
-    message(FATAL_ERROR "BUILD_PYTHON_INTERFACE: no Python bindings yet")
-endif()
-
-# Unit tests
+# Unit tests.
 if(BUILD_TESTING)
+    enable_testing()
     add_subdirectory(tests)
 endif()
 
-# Installation
-install(
-    TARGETS ${PROJECT_NAME}
-    EXPORT ${TARGETS_EXPORT_NAME}
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}
+# Installation. Downstream projects find crocoddyl_toml_add_types and the
+# built-in schemas (for their editor schema) through the package
+# configuration; the schema directory is found relative to it, which also
+# holds for absolute install directories (nix passes them).
+set(CROCODDYL_TOML_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+set(CROCODDYL_TOML_SCHEMA_DIR ${PROJECT_SOURCE_DIR}/schemas)
+file(
+    RELATIVE_PATH
+    CROCODDYL_TOML_SCHEMA_DIR_FROM_CONFIG
+    "${CMAKE_INSTALL_FULL_LIBDIR}/cmake/${PROJECT_NAME}"
+    "${CMAKE_INSTALL_FULL_DATADIR}/${PROJECT_NAME}/schemas"
 )
 install(
     DIRECTORY ${CROCODDYL_TOML_GENERATED_DIR}/include/
@@ -168,5 +160,12 @@ install(
 )
 install(
     FILES cmake/crocoddyl_toml_add_types.cmake cmake/crocoddyl_toml_generate.py
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+    DESTINATION ${CROCODDYL_TOML_CMAKE_DIR}
+)
+jrl_add_export_component(NAME ${PROJECT_NAME} TARGETS ${PROJECT_NAME})
+jrl_export_package(
+    CMAKE_FILES_INSTALL_DIR ${CROCODDYL_TOML_CMAKE_DIR}
+    PACKAGE_CONFIG_EXTRA_CONTENT
+        "set(CROCODDYL_TOML_SCHEMA_DIR \"\${CMAKE_CURRENT_LIST_DIR}/${CROCODDYL_TOML_SCHEMA_DIR_FROM_CONFIG}\")
+include(\"\${CMAKE_CURRENT_LIST_DIR}/crocoddyl_toml_add_types.cmake\")"
 )

@@ -1,7 +1,8 @@
 find_package(doctest REQUIRED)
 
 foreach(test version load parse_types registry)
-    add_unit_test(${test} ${test}.cpp)
+    add_executable(${test} ${test}.cpp)
+    add_test(NAME ${test} COMMAND ${test})
     target_link_libraries(
         ${test}
         PRIVATE ${PROJECT_NAME}::${PROJECT_NAME} doctest::doctest
