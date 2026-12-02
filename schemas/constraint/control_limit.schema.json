@@ -1,0 +1,6 @@
+{
+  "description": "Control bounds from the robot model's effortLimit (crocoddyl::ConstraintModelResidual on a control residual, as Python's ConstraintModelControlLimit).",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

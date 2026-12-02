@@ -1,0 +1,39 @@
+{
+  "description": "An action model: dynamics, integrator, actuation, costs and constraints. build_model builds a new one for each node.",
+  "type": "object",
+  "properties": {
+    "dynamics": {
+      "description": "Differential action model.",
+      "x-family": "dynamics"
+    },
+    "integrator": {
+      "description": "Integration scheme that turns the dynamics into a discrete action model.",
+      "x-family": "integrator"
+    },
+    "actuation": {
+      "description": "Actuation model. Absent: the application provides it (BuildContext::actuation).",
+      "x-family": "actuation"
+    },
+    "costs": {
+      "description": "Cost items, by name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "cost.schema.json"
+      },
+      "default": {}
+    },
+    "constraints": {
+      "description": "Constraint items, by name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "constraint.schema.json"
+      },
+      "default": {}
+    }
+  },
+  "required": [
+    "dynamics",
+    "integrator"
+  ],
+  "additionalProperties": false
+}

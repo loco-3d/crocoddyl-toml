@@ -1,0 +1,10 @@
+# goal_tracking's residual has a misspelt key: `frmae`.
+
+format = 1
+
+[models.m]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler"}
+
+[models.m.costs.goal_tracking]
+residual = {type = "frame_placement", frmae = "panda_hand"}

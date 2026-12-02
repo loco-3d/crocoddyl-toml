@@ -1,0 +1,58 @@
+# Every key of every built-in type, with a value other than its default.
+
+format = 1
+
+[models.m]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler", with_cost_residual = false}
+actuation = {type = "floating_base"}
+
+[models.m.constraints.bounds]
+active = false
+type = "residual"
+residual = {type = "state"}
+lower = -1.0
+upper = [1.0, inf]
+terminal = false
+
+[models.m.constraints.limits]
+type = "control_limit"
+
+[models.m.costs.control]
+residual = {type = "control", uref = [0.5, -0.5]}
+activation = {type = "quad"}
+
+[models.m.costs.control_grav]
+residual = {type = "control_grav"}
+
+[models.m.costs.placement.residual]
+type = "frame_placement"
+frame = "tool"
+pose = {translation = [0.1, 0.2, 0.3], quaternion = [0.0, 0.0, 1.0, 0.0]}
+
+[models.m.costs.rotation]
+residual = {type = "frame_rotation", frame = "tool", quaternion = [1.0, 0.0, 0.0, 0.0]}
+
+[models.m.costs.state]
+weight = 2.5
+active = false
+residual = {type = "state", xref = [1.0, 2.0, 3.0]}
+activation = {type = "weighted_quad", weights = [1.0, 2.0]}
+
+[models.m.costs.translation]
+residual = {type = "frame_translation", frame = "tool", translation = [1.0, 2.0, 3.0]}
+
+[models.m.costs.velocity.residual]
+type = "frame_velocity"
+frame = "tool"
+twist = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+reference_frame = "local_world_aligned"
+
+[models.t]
+dynamics = {type = "free_fwd"}
+integrator = {type = "euler"}
+actuation = {type = "full"}
+
+[problem]
+nodes = [{model = "m", count = 3, dt = 0.5}]
+terminal = "t"

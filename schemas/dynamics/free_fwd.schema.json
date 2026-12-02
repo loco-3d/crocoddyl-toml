@@ -1,0 +1,6 @@
+{
+  "description": "Free forward dynamics (crocoddyl::DifferentialActionModelFreeFwdDynamics).",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

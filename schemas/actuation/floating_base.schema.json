@@ -1,0 +1,6 @@
+{
+  "description": "Every joint but the floating base is actuated (crocoddyl::ActuationModelFloatingBase).",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

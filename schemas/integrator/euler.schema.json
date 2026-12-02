@@ -1,0 +1,12 @@
+{
+  "description": "Explicit Euler integration (crocoddyl::IntegratedActionModelEuler).",
+  "type": "object",
+  "properties": {
+    "with_cost_residual": {
+      "description": "Whether the integrated model computes the cost residuals.",
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "additionalProperties": false
+}

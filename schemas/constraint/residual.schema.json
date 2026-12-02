@@ -1,0 +1,39 @@
+{
+  "description": "Bounds on a residual, lower <= r <= upper (crocoddyl::ConstraintModelResidual).",
+  "type": "object",
+  "properties": {
+    "residual": {
+      "description": "Residual model.",
+      "x-family": "residual"
+    },
+    "lower": {
+      "description": "Lower bound, one per residual component; a scalar is broadcast. Default: -inf.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-size": "nr",
+      "x-scalar-broadcast": true,
+      "default": "-inf"
+    },
+    "upper": {
+      "description": "Upper bound, one per residual component; a scalar is broadcast. Default: inf.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-size": "nr",
+      "x-scalar-broadcast": true,
+      "default": "inf"
+    },
+    "terminal": {
+      "description": "Whether the constraint also applies to the terminal node.",
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "residual"
+  ],
+  "additionalProperties": false
+}

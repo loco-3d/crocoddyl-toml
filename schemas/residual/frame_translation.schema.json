@@ -1,0 +1,28 @@
+{
+  "description": "Translation error of a frame (crocoddyl::ResidualModelFrameTranslation).",
+  "type": "object",
+  "properties": {
+    "frame": {
+      "description": "Name of the frame in the robot model.",
+      "type": "string"
+    },
+    "translation": {
+      "description": "Reference translation [x, y, z] in the world frame, in meters.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "required": [
+    "frame"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "description": "`count` consecutive running nodes of one model, with one time step.",
+  "type": "object",
+  "properties": {
+    "model": {
+      "description": "Name of the model, in `models`.",
+      "type": "string"
+    },
+    "count": {
+      "description": "Number of nodes.",
+      "type": "integer"
+    },
+    "dt": {
+      "description": "Time step of each node, in seconds.",
+      "type": "number"
+    }
+  },
+  "required": [
+    "model",
+    "count",
+    "dt"
+  ],
+  "additionalProperties": false
+}

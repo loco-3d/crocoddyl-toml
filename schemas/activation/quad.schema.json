@@ -1,0 +1,6 @@
+{
+  "description": "Half the squared norm of the residual (crocoddyl::ActivationModelQuad).",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

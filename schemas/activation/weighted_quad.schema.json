@@ -1,0 +1,19 @@
+{
+  "description": "Half the weighted squared norm of the residual, sum(w_i r_i^2) / 2 (crocoddyl::ActivationModelWeightedQuad).",
+  "type": "object",
+  "properties": {
+    "weights": {
+      "description": "Weights, one per residual component; a scalar is broadcast.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-size": "nr",
+      "x-scalar-broadcast": true
+    }
+  },
+  "required": [
+    "weights"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,6 @@
+{
+  "description": "Control minus the gravity torque (crocoddyl::ResidualModelControlGrav).",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
