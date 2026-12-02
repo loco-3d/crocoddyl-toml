@@ -69,7 +69,7 @@ stdenv.mkDerivation (finalAttrs: {
     description = "Optimal control problem descriptions in TOML for crocoddyl";
     homepage = "https://github.com/loco-3d/crocoddyl-toml";
     license = lib.licenses.bsd3;
-    maintainers = [ ];
+    maintainers = with lib.maintainers; [ nim65s ];
     platforms = lib.platforms.unix;
   };
 })
