@@ -21,16 +21,15 @@ stdenv.mkDerivation (finalAttrs: {
   version = "0.0.0";
 
   src = lib.fileset.toSource {
-    root = ./..;
+    root = ./.;
     fileset = lib.fileset.unions [
-      ../CMakeLists.txt
-      ../cmake
-      ../include
-      ../package.xml
-      ../python
-      ../schemas
-      ../src
-      ../tests
+      ./CMakeLists.txt
+      ./cmake
+      ./include
+      ./package.xml
+      ./schemas
+      ./src
+      ./tests
     ];
   };
 
@@ -54,10 +53,7 @@ stdenv.mkDerivation (finalAttrs: {
   # Checks the test files against the generated editor schema.
   nativeCheckInputs = [ taplo ];
 
-  cmakeFlags = [
-    (lib.cmakeBool "BUILD_PYTHON_INTERFACE" false)
-    (lib.cmakeBool "BUILD_TESTING" finalAttrs.finalPackage.doCheck)
-  ];
+  cmakeFlags = [ (lib.cmakeBool "BUILD_TESTING" finalAttrs.finalPackage.doCheck) ];
 
   doCheck = true;
 

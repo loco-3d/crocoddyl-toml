@@ -10,7 +10,7 @@
     inputs.gepetto.lib.mkFlakoboros inputs (
       { ... }:
       {
-        packages.crocoddyl-toml = ./nix/package.nix;
+        packages.crocoddyl-toml = ./package.nix;
       }
     );
 }
