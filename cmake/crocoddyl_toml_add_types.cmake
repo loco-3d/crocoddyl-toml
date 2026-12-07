@@ -31,11 +31,8 @@ function(crocoddyl_toml_add_types target)
             "usage: crocoddyl_toml_add_types(<target> [FAMILY <family>] SCHEMAS <files...>)"
         )
     endif()
-    # list(FIND) rather than IN_LIST, which depends on policy CMP0057 and so
-    # fails in a project or script that does not set it.
     if(arg_FAMILY)
-        list(FIND CROCODDYL_TOML_FAMILIES "${arg_FAMILY}" family_index)
-        if(family_index EQUAL -1)
+        if(NOT arg_FAMILY IN_LIST CROCODDYL_TOML_FAMILIES)
             list(JOIN CROCODDYL_TOML_FAMILIES ", " families)
             message(
                 FATAL_ERROR

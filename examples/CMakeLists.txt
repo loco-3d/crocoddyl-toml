@@ -1,5 +1,4 @@
 # The example of the README, also run as a test so that it keeps working.
-find_package(example-robot-data REQUIRED)
 add_executable(goal_reaching goal_reaching.cpp)
 target_link_libraries(
     goal_reaching

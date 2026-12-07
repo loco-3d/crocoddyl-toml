@@ -1,5 +1,3 @@
-find_package(doctest REQUIRED)
-
 foreach(test version load parse_types registry)
     add_executable(${test} ${test}.cpp)
     add_test(NAME ${test} COMMAND ${test})
@@ -14,7 +12,6 @@ foreach(test version load parse_types registry)
 endforeach()
 
 # Building models, on example-robot-data's panda.
-find_package(example-robot-data REQUIRED)
 add_library(test_robot STATIC robot.cpp)
 # As src/build/actuation.cpp, for ActuationModelFloatingBase.
 set_source_files_properties(robot.cpp PROPERTIES COMPILE_DEFINITIONS NDEBUG)

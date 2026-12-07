@@ -156,7 +156,19 @@ set(CROCODDYL_TOML_SCHEMA_DIR ${PROJECT_SOURCE_DIR}/schemas)
 
 # Unit tests.
 if(BUILD_TESTING)
-    enable_testing()
+    jrl_find_package(
+        doctest
+        CONFIG
+        REQUIRED
+        EXPECTED_TARGETS doctest::doctest
+    )
+    jrl_find_package(
+        example-robot-data
+        CONFIG
+        REQUIRED
+        EXPECTED_TARGETS example-robot-data::example-robot-data
+    )
+    jrl_include_ctest()
     add_subdirectory(tests)
     add_subdirectory(examples)
 endif()
