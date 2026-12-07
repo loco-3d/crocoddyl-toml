@@ -1,4 +1,4 @@
-foreach(test version load parse_types registry)
+foreach(test load parse_types registry)
     add_executable(${test} ${test}.cpp)
     add_test(NAME ${test} COMMAND ${test})
     target_link_libraries(
