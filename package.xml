@@ -3,7 +3,8 @@
   <name>crocoddyl-toml</name>
   <version>0.0.1</version>
   <description>Optimal control problem descriptions in TOML for crocoddyl</description>
-  <maintainer email="TODO@example.com">TODO</maintainer>
+  <maintainer email="guilhem.saurel@laas.fr">Guilhem Saurel</maintainer>
+  <maintainer email="maximilien.naveau@gmail.com">Maximilien Naveau</maintainer>
   <license>BSD-3-Clause</license>
 
   <url type="website">https://github.com/loco-3d/crocoddyl-toml</url>
@@ -17,8 +18,10 @@
   <depend>pinocchio</depend>
   <depend>eigen</depend>
   <depend>python3</depend>
-  <!-- No rosdep key exists for toml++ (libtomlplusplus-dev, absent on Ubuntu
-       22.04) and doctest (doctest-dev): CI installs them by hand. -->
+  <test_depend>doctest-dev</test_depend>
+  <test_depend>example_robot_descriptions</test_depend>
+  <!-- No rosdep key exists yet for toml++ (libtomlplusplus-dev, absent on
+       Ubuntu 22.04): CI installs it by hand. -->
 
   <export>
     <build_type>cmake</build_type>

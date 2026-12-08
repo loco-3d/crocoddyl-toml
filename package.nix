@@ -9,6 +9,7 @@
   crocoddyl,
   doctest,
   eigen,
+  example-robot-data,
   jrl-cmakemodules,
   pinocchio,
   python3,
@@ -18,13 +19,14 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "crocoddyl-toml";
-  version = "0.0.0";
+  version = "0.0.1";
 
   src = lib.fileset.toSource {
     root = ./.;
     fileset = lib.fileset.unions [
       ./CMakeLists.txt
       ./cmake
+      ./examples
       ./include
       ./package.xml
       ./schemas
@@ -48,7 +50,10 @@ stdenv.mkDerivation (finalAttrs: {
     tomlplusplus
   ];
 
-  checkInputs = [ doctest ];
+  checkInputs = [
+    doctest
+    example-robot-data
+  ];
 
   # Checks the test files against the generated editor schema.
   nativeCheckInputs = [ taplo ];
@@ -64,7 +69,7 @@ stdenv.mkDerivation (finalAttrs: {
     description = "Optimal control problem descriptions in TOML for crocoddyl";
     homepage = "https://github.com/loco-3d/crocoddyl-toml";
     license = lib.licenses.bsd3;
-    maintainers = [ ];
+    maintainers = with lib.maintainers; [ nim65s ];
     platforms = lib.platforms.unix;
   };
 })

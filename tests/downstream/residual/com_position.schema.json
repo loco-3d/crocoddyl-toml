@@ -1,0 +1,21 @@
+{
+  "description": "Position error of the center of mass (crocoddyl::ResidualModelCoMPosition). Added by the downstream test library, as another project adds its types.",
+  "type": "object",
+  "properties": {
+    "cref": {
+      "description": "Reference position [x, y, z] in the world frame, in meters.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "additionalProperties": false
+}

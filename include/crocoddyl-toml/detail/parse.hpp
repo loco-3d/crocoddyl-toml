@@ -1,16 +1,20 @@
 #pragma once
 
-// Reading functions and the type registry, for the generated parsers only.
+// Reading functions and the type registry, for the generated code only.
 
 #include <any>
+#include <array>
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <limits>
 #include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "crocoddyl-toml/build.hpp"
 #include "crocoddyl-toml/errors.hpp"
 #include "crocoddyl-toml/spec.hpp"
 
@@ -18,6 +22,13 @@ namespace crocoddyl_toml::detail {
 
 inline constexpr std::size_t kUnbounded =
     std::numeric_limits<std::size_t>::max();
+
+/// A lower bound (schema `minimum` or `exclusiveMinimum`). The default lets
+/// every number through.
+struct Minimum {
+  double value = -std::numeric_limits<double>::infinity();
+  bool exclusive = false;
+};
 
 /// Throws ParseError "file:line:col: path: message", at `source`.
 [[noreturn]] void fail(const toml::source_region& source, const KeyPath& path,
@@ -34,19 +45,23 @@ const toml::node& require(const toml::table& table, std::string_view key,
 const toml::table& read_table(const toml::node& node, const KeyPath& path);
 const toml::array& read_array(const toml::node& node, const KeyPath& path,
                               std::size_t min_items, std::size_t max_items);
-/// A float or an integer.
-double read_number(const toml::node& node, const KeyPath& path);
-int read_integer(const toml::node& node, const KeyPath& path);
+/// A float or an integer, at or above `minimum`; inf and -inf, not nan.
+double read_number(const toml::node& node, const KeyPath& path,
+                   const Minimum& minimum = {});
+int read_integer(const toml::node& node, const KeyPath& path,
+                 const Minimum& minimum = {});
 bool read_boolean(const toml::node& node, const KeyPath& path);
 std::string read_string(const toml::node& node, const KeyPath& path);
 std::string read_enum(const toml::node& node, const KeyPath& path,
                       std::initializer_list<std::string_view> values);
+/// `minimum` applies to each item.
 Eigen::VectorXd read_vector(const toml::node& node, const KeyPath& path,
                             std::size_t min_items = 0,
-                            std::size_t max_items = kUnbounded);
+                            std::size_t max_items = kUnbounded,
+                            const Minimum& minimum = {});
 /// A number (to broadcast once the size is known) or an array of numbers.
 std::variant<double, Eigen::VectorXd> read_scalar_or_vector(
-    const toml::node& node, const KeyPath& path);
+    const toml::node& node, const KeyPath& path, const Minimum& minimum = {});
 /// [x, y, z, w], a unit quaternion.
 Eigen::Quaterniond read_quaternion(const toml::node& node, const KeyPath& path);
 /// [vx, vy, vz, wx, wy, wz].
@@ -101,9 +116,34 @@ std::any parse_as(const toml::table& table, const KeyPath& path,
   return T::parse(table, path, parent_keys);
 }
 
-/// Adds a type to the registry. Throws std::logic_error if `family` already
-/// has a type of that name.
+/// A build function with its struct in an std::any, as the registry keeps
+/// it.
+template <class Model, class Args>
+using BuildFunction = std::function<std::shared_ptr<Model>(
+    const std::any&, const Args&, const Where&)>;
+
+/// `build`, a type's build function, as the registry keeps it.
+template <class Spec, class Model, class Args>
+std::any erase_build(std::shared_ptr<Model> (*build)(const Spec&, const Args&,
+                                                     const Where&)) {
+  return BuildFunction<Model, Args>(
+      [build](const std::any& spec, const Args& args, const Where& where) {
+        return build(std::any_cast<const Spec&>(spec), args, where);
+      });
+}
+
+/// The families, fixed: libraries add types, never families.
+inline constexpr std::array<std::string_view, 6> kFamilies = {
+    "dynamics", "integrator", "actuation",
+    "residual", "activation", "constraint"};
+
+/// Adds a type to the registry. Throws std::logic_error if `family` is not
+/// one of kFamilies or already has a type of that name.
 void register_type(std::string_view family, std::string_view type,
-                   ParseFunction parse);
+                   ParseFunction parse, std::any build);
+
+/// The build function of a registered type, as erase_build made it. Throws
+/// std::logic_error if the type is not registered.
+const std::any& find_build(std::string_view family, std::string_view type);
 
 }  // namespace crocoddyl_toml::detail
