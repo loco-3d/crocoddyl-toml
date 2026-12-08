@@ -207,3 +207,6 @@ jrl_export_package(
         "set(CROCODDYL_TOML_SCHEMA_DIR \"\${CMAKE_CURRENT_LIST_DIR}/${CROCODDYL_TOML_SCHEMA_DIR_FROM_CONFIG}\")
 include(\"\${CMAKE_CURRENT_LIST_DIR}/crocoddyl_toml_add_types.cmake\")"
 )
+
+jrl_print_dependencies_summary()
+jrl_print_options_summary()
