@@ -75,6 +75,19 @@ std::string values(std::size_t n) {
   return std::to_string(n) + (n == 1 ? " value" : " values");
 }
 
+/// Throws if `value` is below `minimum`; `what` is "a number" or "an
+/// integer".
+void check_minimum(double value, const Minimum& minimum, const toml::node& node,
+                   const KeyPath& path, std::string_view what) {
+  if (minimum.exclusive ? value > minimum.value : value >= minimum.value) {
+    return;
+  }
+  std::ostringstream message;
+  message << "expected " << what << (minimum.exclusive ? " > " : " >= ")
+          << minimum.value << ", got " << value;
+  fail(node.source(), path, message.str());
+}
+
 std::string join(const std::vector<std::string>& items) {
   std::string out;
   for (const std::string& item : items) {
@@ -83,10 +96,14 @@ std::string join(const std::vector<std::string>& items) {
   return out;
 }
 
+struct Entry {
+  ParseFunction parse;
+  std::any build;
+};
+
 struct Registry {
   std::mutex mutex;
-  std::map<std::string, std::map<std::string, ParseFunction, std::less<>>,
-           std::less<>>
+  std::map<std::string, std::map<std::string, Entry, std::less<>>, std::less<>>
       families;
 };
 
@@ -104,7 +121,7 @@ ParseFunction find_type(std::string_view family, std::string_view type,
   if (types == r.families.end()) return nullptr;
   for (const auto& entry : types->second) known.push_back(entry.first);
   const auto found = types->second.find(type);
-  return found == types->second.end() ? nullptr : found->second;
+  return found == types->second.end() ? nullptr : found->second.parse;
 }
 
 }  // namespace
@@ -167,22 +184,34 @@ const toml::array& read_array(const toml::node& node, const KeyPath& path,
   return array;
 }
 
-double read_number(const toml::node& node, const KeyPath& path) {
+double read_number(const toml::node& node, const KeyPath& path,
+                   const Minimum& minimum) {
+  double number = 0.0;
   // A JSON Schema "number" includes integers: `weight = 1` is valid.
-  if (const auto* value = node.as_floating_point()) return value->get();
-  if (const auto* value = node.as_integer()) {
-    return static_cast<double>(value->get());
+  if (const auto* value = node.as_floating_point()) {
+    number = value->get();
+  } else if (const auto* value = node.as_integer()) {
+    number = static_cast<double>(value->get());
+  } else {
+    expected(node, path, "a number");
   }
-  expected(node, path, "a number");
+  // inf and -inf are bounds; nan is no number.
+  if (std::isnan(number))
+    fail(node.source(), path, "expected a number, got nan");
+  check_minimum(number, minimum, node, path, "a number");
+  return number;
 }
 
-int read_integer(const toml::node& node, const KeyPath& path) {
+int read_integer(const toml::node& node, const KeyPath& path,
+                 const Minimum& minimum) {
   const auto* value = node.as_integer();
   if (value == nullptr) expected(node, path, "an integer");
   if (value->get() < std::numeric_limits<int>::min() ||
       value->get() > std::numeric_limits<int>::max()) {
     fail(node.source(), path, "integer out of range");
   }
+  check_minimum(static_cast<double>(value->get()), minimum, node, path,
+                "an integer");
   return static_cast<int>(value->get());
 }
 
@@ -212,19 +241,21 @@ std::string read_enum(const toml::node& node, const KeyPath& path,
 }
 
 Eigen::VectorXd read_vector(const toml::node& node, const KeyPath& path,
-                            std::size_t min_items, std::size_t max_items) {
+                            std::size_t min_items, std::size_t max_items,
+                            const Minimum& minimum) {
   const toml::array& array = read_array(node, path, min_items, max_items);
   Eigen::VectorXd vector(static_cast<Eigen::Index>(array.size()));
   for (std::size_t i = 0; i < array.size(); ++i) {
-    vector[static_cast<Eigen::Index>(i)] = read_number(array[i], path[i]);
+    vector[static_cast<Eigen::Index>(i)] =
+        read_number(array[i], path[i], minimum);
   }
   return vector;
 }
 
 std::variant<double, Eigen::VectorXd> read_scalar_or_vector(
-    const toml::node& node, const KeyPath& path) {
-  if (node.is_array()) return read_vector(node, path);
-  if (node.is_number()) return read_number(node, path);
+    const toml::node& node, const KeyPath& path, const Minimum& minimum) {
+  if (node.is_array()) return read_vector(node, path, 0, kUnbounded, minimum);
+  if (node.is_number()) return read_number(node, path, minimum);
   expected(node, path, "a number or an array of numbers");
 }
 
@@ -298,15 +329,37 @@ TypedSpec default_typed(const toml::table& parent, std::string_view family,
 }
 
 void register_type(std::string_view family, std::string_view type,
-                   ParseFunction parse) {
+                   ParseFunction parse, std::any build) {
+  if (std::find(kFamilies.begin(), kFamilies.end(), family) ==
+      kFamilies.end()) {
+    const std::vector<std::string> names(kFamilies.begin(), kFamilies.end());
+    throw std::logic_error("crocoddyl-toml: unknown family \"" +
+                           std::string(family) +
+                           "\" (families: " + join(names) + ")");
+  }
   Registry& r = registry();
   std::lock_guard<std::mutex> lock(r.mutex);
   auto& types = r.families[std::string(family)];
-  if (!types.emplace(std::string(type), parse).second) {
+  if (!types.emplace(std::string(type), Entry{parse, std::move(build)})
+           .second) {
     throw std::logic_error("crocoddyl-toml: the " + std::string(family) +
                            " type \"" + std::string(type) +
                            "\" is registered twice");
   }
+}
+
+const std::any& find_build(std::string_view family, std::string_view type) {
+  Registry& r = registry();
+  std::lock_guard<std::mutex> lock(r.mutex);
+  const auto types = r.families.find(family);
+  if (types != r.families.end()) {
+    const auto found = types->second.find(type);
+    // Entries are never removed: the reference outlives the lock.
+    if (found != types->second.end()) return found->second.build;
+  }
+  throw std::logic_error("crocoddyl-toml: the " + std::string(family) +
+                         " type \"" + std::string(type) +
+                         "\" is not registered");
 }
 
 }  // namespace detail
