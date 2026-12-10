@@ -173,17 +173,11 @@ if(BUILD_TESTING)
     add_subdirectory(examples)
 endif()
 
-# Installation. Downstream projects find crocoddyl_toml_add_types and the
-# built-in schemas (for their editor schema) through the package
-# configuration; the schema directory is found relative to it, which also
-# holds for absolute install directories (nix passes them).
+# Installation. Downstream projects find crocoddyl_toml_add_types, its
+# generator and the built-in schemas (for their editor schema) next to the
+# package configuration: they stay together when a packager splits the
+# install (nix moves lib/cmake to its dev output).
 set(CROCODDYL_TOML_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
-file(
-    RELATIVE_PATH
-    CROCODDYL_TOML_SCHEMA_DIR_FROM_CONFIG
-    "${CMAKE_INSTALL_FULL_LIBDIR}/cmake/${PROJECT_NAME}"
-    "${CMAKE_INSTALL_FULL_DATADIR}/${PROJECT_NAME}/schemas"
-)
 install(
     DIRECTORY ${CROCODDYL_TOML_GENERATED_DIR}/include/
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
@@ -192,10 +186,7 @@ install(
     FILES ${CROCODDYL_TOML_EDITOR_SCHEMA}
     DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}
 )
-install(
-    DIRECTORY schemas/
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/schemas
-)
+install(DIRECTORY schemas/ DESTINATION ${CROCODDYL_TOML_CMAKE_DIR}/schemas)
 install(
     FILES cmake/crocoddyl_toml_add_types.cmake cmake/crocoddyl_toml_generate.py
     DESTINATION ${CROCODDYL_TOML_CMAKE_DIR}
@@ -204,7 +195,7 @@ jrl_add_export_component(NAME ${PROJECT_NAME} TARGETS ${PROJECT_NAME})
 jrl_export_package(
     CMAKE_FILES_INSTALL_DIR ${CROCODDYL_TOML_CMAKE_DIR}
     PACKAGE_CONFIG_EXTRA_CONTENT
-        "set(CROCODDYL_TOML_SCHEMA_DIR \"\${CMAKE_CURRENT_LIST_DIR}/${CROCODDYL_TOML_SCHEMA_DIR_FROM_CONFIG}\")
+        "set(CROCODDYL_TOML_SCHEMA_DIR \"\${CMAKE_CURRENT_LIST_DIR}/schemas\")
 include(\"\${CMAKE_CURRENT_LIST_DIR}/crocoddyl_toml_add_types.cmake\")"
 )
 
