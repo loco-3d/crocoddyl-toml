@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(
     crocoddyl-toml
-    VERSION 0.0.3
+    VERSION 0.0.4
     DESCRIPTION "Optimal control problem descriptions in TOML for crocoddyl"
     HOMEPAGE_URL "https://github.com/loco-3d/crocoddyl-toml"
     LANGUAGES CXX

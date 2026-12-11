@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>crocoddyl-toml</name>
-  <version>0.0.3</version>
+  <version>0.0.4</version>
   <description>Optimal control problem descriptions in TOML for crocoddyl</description>
   <maintainer email="guilhem.saurel@laas.fr">Guilhem Saurel</maintainer>
   <maintainer email="maximilien.naveau@gmail.com">Maximilien Naveau</maintainer>
