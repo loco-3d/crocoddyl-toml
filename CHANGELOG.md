@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 * Update the gepetto/nix flake input in https://github.com/loco-3d/crocoddyl-toml/pull/6
-* Install the built-in schemas next to the CMake configuration (`lib/cmake/crocoddyl-toml/schemas`), so that downstream `crocoddyl_toml_add_types` finds them when a packager splits the install (nix `dev` output)
+* Export the built-in schema directory from the package prefix for a relative `CMAKE_INSTALL_DATADIR` and as is for an absolute one, so that downstream `crocoddyl_toml_add_types` finds the schemas when a packager moves the CMake configuration (nix `dev` output)
 
 ## [0.0.3] - 2026-12-08
 
