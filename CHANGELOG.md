@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 * Update the gepetto/nix flake input in https://github.com/loco-3d/crocoddyl-toml/pull/6
+* Declare toml++ through its rosdep key `libtomlplusplus-dev` (ros/rosdistro#55854; none on Ubuntu 22.04)
 
 ## [0.0.3] - 2026-12-08
 
