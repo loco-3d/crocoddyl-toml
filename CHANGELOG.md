@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-20
+
 ## [0.0.4] - 2026-12-11
 
 * Update the gepetto/nix flake input in https://github.com/loco-3d/crocoddyl-toml/pull/6
@@ -29,7 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 * First release, in https://github.com/loco-3d/crocoddyl-toml/pull/1: schema files for the file structure and the built-in types, a code generator that writes the parsers at build time, `load_file` and `load_string`, an editor schema checked with taplo, CMake with jrl-cmakemodules v2, a Nix flake and a ROS `package.xml`
 
-[Unreleased]: https://github.com/loco-3d/crocoddyl-toml/compare/v0.0.4...HEAD
+[Unreleased]: https://github.com/loco-3d/crocoddyl-toml/compare/v0.0.5...HEAD
+[0.0.5]: https://github.com/loco-3d/crocoddyl-toml/compare/v0.0.4...v0.0.5
 [0.0.4]: https://github.com/loco-3d/crocoddyl-toml/compare/v0.0.3...v0.0.4
 [0.0.3]: https://github.com/loco-3d/crocoddyl-toml/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/loco-3d/crocoddyl-toml/compare/v0.0.1...v0.0.2
