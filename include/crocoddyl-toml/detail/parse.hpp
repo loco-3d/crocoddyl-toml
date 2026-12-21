@@ -132,6 +132,26 @@ std::any erase_build(std::shared_ptr<Model> (*build)(const Spec&, const Args&,
       });
 }
 
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+/// The same, for a dynamics type returning a differential action model:
+/// crocoddyl deprecates integrating one.
+template <class Spec>
+[[deprecated(
+    "crocoddyl deprecates integrating a DifferentialActionModelAbstract: "
+    "return a crocoddyl::DynamicsModelAbstract and give the type's schema "
+    "\"x-dynamics-model\": true; its integrator then takes the costs and "
+    "constraints")]] std::any
+erase_build(std::shared_ptr<crocoddyl::DifferentialActionModelAbstract> (
+    *build)(const Spec&, const DynamicsArgs&, const Where&)) {
+  return BuildFunction<crocoddyl::DifferentialActionModelAbstract,
+                       DynamicsArgs>([build](const std::any& spec,
+                                             const DynamicsArgs& args,
+                                             const Where& where) {
+    return build(std::any_cast<const Spec&>(spec), args, where);
+  });
+}
+#endif
+
 /// The families, fixed: libraries add types, never families.
 inline constexpr std::array<std::string_view, 6> kFamilies = {
     "dynamics", "integrator", "actuation",

@@ -1,0 +1,6 @@
+{
+  "description": "Free forward dynamics as a differential action model (crocoddyl::DifferentialActionModelFreeFwdDynamics), as dynamics types written before crocoddyl's dynamics models do: deprecated where crocoddyl has them.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

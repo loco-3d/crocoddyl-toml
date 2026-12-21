@@ -176,10 +176,13 @@ the actuation, nr is the size of the residual.
 
 | Family | `type` | crocoddyl class | Keys (default) |
 |---|---|---|---|
-| dynamics | `free_fwd` | `DifferentialActionModelFreeFwdDynamics` | none |
-| integrator | `euler` | `IntegratedActionModelEuler` | `with_cost_residual` (true) |
-| actuation | `full` | `ActuationModelFull` | none |
-| actuation | `floating_base` | `ActuationModelFloatingBase` | none |
+| dynamics | `free_fwd` | `DynamicsModelConstrainedForward`, no implicit constraint (`DifferentialActionModelFreeFwdDynamics`*) | none |
+| integrator | `euler` | `IntegratedActionModelEuler` | `with_cost_residual` (true; false only with a differential action model) |
+| actuation | `full` | `ActuationModelMultibody`, identity on every joint (`ActuationModelFull`*) | none |
+| actuation | `floating_base` | `ActuationModelMultibody` (`ActuationModelFloatingBase`*) | none |
+
+\* With crocoddyl 3.2.1 and older, which have no dynamics models
+(`crocoddyl/core/dynamics-base.hpp`).
 | residual | `state` | `ResidualModelState` | `xref`, nx values (zero configuration, at rest) |
 | residual | `control` | `ResidualModelControl` | `uref`, nu values (zero) |
 | residual | `control_grav` | `ResidualModelControlGrav` | none |
@@ -263,12 +266,24 @@ Each family's build function has its own arguments
 
 | Family | Returns (crocoddyl) | Arguments |
 |---|---|---|
-| dynamics | `DifferentialActionModelAbstract` | `DynamicsArgs`: context, actuation, costs, constraints (or nullptr) |
-| integrator | `ActionModelAbstract` | `IntegratorArgs`: dynamics, dt |
+| dynamics | `DynamicsModelAbstract`, or `DifferentialActionModelAbstract` (see below) | `DynamicsArgs`: context, actuation, costs, constraints (or nullptr) |
+| integrator | `ActionModelAbstract` | `IntegratorArgs`: dynamics, dt; with crocoddyl's dynamics models, dynamics_model, costs, constraints |
 | actuation | `ActuationModelAbstract` | `ActuationArgs`: context |
 | residual | `ResidualModelAbstract` | `ResidualArgs`: context, nu |
 | activation | `ActivationModelAbstract` | `ActivationArgs`: nr, residual (its type, for messages) |
 | constraint | `ConstraintModelAbstract` | `ConstraintArgs`: context, nu |
+
+crocoddyl's dynamics models (after 3.2.1; `CROCODDYL_TOML_DYNAMICS_MODEL` is
+1) leave the costs and constraints to the integrator. A dynamics type whose
+schema has `"x-dynamics-model": true` then returns a `DynamicsModelAbstract`
+and gets no costs nor constraints; its integrator gets them, with
+`dynamics_model`. Without crocoddyl's dynamics models, it returns a
+`DifferentialActionModelAbstract`, as the other dynamics types: the build
+function is written for both (`#if CROCODDYL_TOML_DYNAMICS_MODEL`). A dynamics
+type returning a `DifferentialActionModelAbstract` holds the costs and
+constraints, and its integrator gets it as `dynamics`; with crocoddyl's
+dynamics models it still works, and its registration warns that it is
+deprecated, as crocoddyl deprecates integrating one.
 
 `Where` reports errors at the right place in the file: `where.fail(key,
 message)`, `where.sized(key, value, size, "nv of the robot")` to check a

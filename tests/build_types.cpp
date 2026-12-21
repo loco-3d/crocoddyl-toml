@@ -33,7 +33,9 @@ using crocoddyl::ActionModelAbstract;
 namespace {
 
 constexpr double kDt = 0.01;
-constexpr double kTolerance = 1e-12;
+// Rounding: crocoddyl's dynamics models and differential action models
+// compute the same in a different order (2e-12 on the floating base).
+constexpr double kTolerance = 1e-10;
 const double kInf = std::numeric_limits<double>::infinity();
 
 const std::shared_ptr<crocoddyl::StateMultibody> kPanda = test::panda();
@@ -149,11 +151,15 @@ double difference(ActionModelAbstract& a, ActionModelAbstract& b) {
     // crocoddyl's ConstraintModelManager sets the bounds in calc.
     diff = std::max({diff, max_abs(a.get_g_lb(), b.get_g_lb()),
                      max_abs(a.get_g_ub(), b.get_g_ub())});
-    a.calc(da, x);
-    b.calc(db, x);
-    a.calcDiff(da, x);
-    b.calcDiff(db, x);
-    diff = std::max(diff, max_abs(*da, *db));
+    // Data of their own: the terminal calcDiff of crocoddyl's euler on a
+    // differential action model leaves Fx as the running one set it.
+    auto ta = a.createData();
+    auto tb = b.createData();
+    a.calc(ta, x);
+    b.calc(tb, x);
+    a.calcDiff(ta, x);
+    b.calcDiff(tb, x);
+    diff = std::max(diff, max_abs(*ta, *tb));
   }
   return diff;
 }
@@ -191,10 +197,19 @@ TEST_CASE("dynamics free_fwd, integrator euler, actuation full") {
   hand.cost("x", std::make_shared<crocoddyl::ResidualModelState>(kPanda, 9));
   check_same("free_fwd/euler/full", from_toml(state_cost, context),
              hand.model());
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+  // crocoddyl's integrators of dynamics models always compute them.
+  CHECK_THROWS_WITH_AS(
+      from_toml(state_cost, context,
+                "{ type = \"euler\", with_cost_residual = false }"),
+      doctest::Contains("with_cost_residual: false needs a dynamics type"),
+      BuildError);
+#else
   check_same("euler with_cost_residual = false",
              from_toml(state_cost, context,
                        "{ type = \"euler\", with_cost_residual = false }"),
              hand.model(false));
+#endif
   // The integrator's time step.
   CHECK(std::static_pointer_cast<crocoddyl::IntegratedActionModelEuler>(
             from_toml(state_cost, context))
@@ -225,6 +240,19 @@ TEST_CASE("actuation floating_base") {
                        context_of(robot), "{ type = \"euler\" }",
                        "actuation = { type = \"floating_base\" }\n"),
              hand.model());
+}
+
+TEST_CASE("actuation full on a floating base") {
+  const auto robot = test::panda(true);
+  ByHand hand(robot);
+  REQUIRE(hand.nu == robot->get_nv());
+  hand.cost("u", std::make_shared<crocoddyl::ResidualModelControl>(
+                     robot, robot->get_nv()));
+  check_same(
+      "actuation full, floating base",
+      from_toml("[models.m.costs.u]\nresidual = { type = \"control\" }\n",
+                context_of(robot)),
+      hand.model());
 }
 
 TEST_CASE("residual state: xref") {
@@ -276,11 +304,17 @@ TEST_CASE("residual control_grav") {
   ByHand hand(kPanda);
   hand.cost("g",
             std::make_shared<crocoddyl::ResidualModelControlGrav>(kPanda, 9));
-  check_same("residual control_grav",
-             from_toml("[models.m.costs.g]\n"
-                       "residual = { type = \"control_grav\" }\n",
-                       context_of(kPanda)),
-             hand.model());
+  const auto toml =
+      from_toml("[models.m.costs.g]\nresidual = { type = \"control_grav\" }\n",
+                context_of(kPanda));
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+  // crocoddyl's control_grav does not take the data of dynamics models yet:
+  // https://github.com/loco-3d/crocoddyl/issues/1560
+  CHECK_THROWS_WITH(toml->createData(),
+                    doctest::Contains("DataCollectorActMultibodyTpl"));
+#else
+  check_same("residual control_grav", toml, hand.model());
+#endif
 }
 
 TEST_CASE("residual frame_placement: frame, pose") {

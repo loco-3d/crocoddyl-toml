@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+* Use crocoddyl's dynamics models where crocoddyl has them (after 3.2.1): `free_fwd` builds a `DynamicsModelConstrainedForward`, `euler` integrates it with the costs and constraints, `full` and `floating_base` build an `ActuationModelMultibody`. A dynamics schema opts in with `"x-dynamics-model": true`; dynamics types returning a differential action model still work there, and their registration warns that it is deprecated. With crocoddyl 3.2.1, nothing changes. `with_cost_residual = false` needs a differential action model, and `control_grav` throws on a dynamics model until loco-3d/crocoddyl#1560 is fixed
+
 ## [0.0.5] - 2026-12-20
 
 ## [0.0.4] - 2026-12-11

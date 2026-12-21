@@ -31,10 +31,18 @@ foreach(test build build_types)
     )
 endforeach()
 
-# A library adding its own residual, as downstream projects do.
-add_library(downstream STATIC downstream/com_position.cpp)
+# A library adding its own residual and dynamics, as downstream projects do.
+add_library(
+    downstream
+    STATIC
+    downstream/com_position.cpp
+    downstream/differential_free_fwd.cpp
+)
 crocoddyl_toml_add_types(downstream FAMILY residual SCHEMAS
     downstream/residual/com_position.schema.json
+)
+crocoddyl_toml_add_types(downstream FAMILY dynamics SCHEMAS
+    downstream/dynamics/differential_free_fwd.schema.json
 )
 get_target_property(
     DOWNSTREAM_EDITOR_SCHEMA

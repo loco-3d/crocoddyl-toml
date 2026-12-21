@@ -1,6 +1,7 @@
 {
-  "description": "Free forward dynamics (crocoddyl::DifferentialActionModelFreeFwdDynamics).",
+  "description": "Free forward dynamics (crocoddyl::DynamicsModelConstrainedForward without implicit constraints; crocoddyl::DifferentialActionModelFreeFwdDynamics up to crocoddyl 3.2.1).",
   "type": "object",
   "properties": {},
-  "additionalProperties": false
+  "additionalProperties": false,
+  "x-dynamics-model": true
 }

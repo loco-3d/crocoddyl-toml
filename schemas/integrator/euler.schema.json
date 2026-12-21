@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "with_cost_residual": {
-      "description": "Whether the integrated model computes the cost residuals.",
+      "description": "Whether the integrated model computes the cost residuals. false only with a dynamics type returning a differential action model: crocoddyl's integrators of dynamics models always compute them.",
       "type": "boolean",
       "default": true
     }

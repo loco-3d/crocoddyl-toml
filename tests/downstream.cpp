@@ -33,11 +33,17 @@ TEST_CASE("a file uses a type once its library has registered it") {
   auto euler =
       std::dynamic_pointer_cast<crocoddyl::IntegratedActionModelEuler>(model);
   REQUIRE(euler != nullptr);
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+  // free_fwd is a dynamics model: the integrator holds the costs.
+  const auto& costs = euler->get_costs();
+#else
   auto free_fwd = std::dynamic_pointer_cast<
       crocoddyl::DifferentialActionModelFreeFwdDynamics>(
       euler->get_differential());
   REQUIRE(free_fwd != nullptr);
-  const auto& item = free_fwd->get_costs()->get_costs().at("com");
+  const auto& costs = free_fwd->get_costs();
+#endif
+  const auto& item = costs->get_costs().at("com");
   CHECK(item->weight == 2.0);
   auto cost =
       std::dynamic_pointer_cast<crocoddyl::CostModelResidual>(item->cost);
@@ -46,6 +52,27 @@ TEST_CASE("a file uses a type once its library has registered it") {
       cost->get_residual());
   REQUIRE(com != nullptr);
   CHECK(com->get_reference().isApprox(Eigen::Vector3d(0.1, 0.0, 0.5)));
+}
+
+TEST_CASE("a dynamics type returning a differential action model builds") {
+  downstream::register_downstream_types();
+  const Document document = load_string(
+      "format = 1\n[models.m]\n"
+      "dynamics = { type = \"differential_free_fwd\" }\n"
+      "integrator = { type = \"euler\", with_cost_residual = false }\n"
+      "actuation = { type = \"full\" }\n"
+      "[models.m.costs.x]\nresidual = { type = \"state\" }\n",
+      "test.toml");
+  const BuildContext context{test::panda(), nullptr, nullptr};
+  const auto model = build_model(document, "m", context, 0.01);
+  auto euler =
+      std::dynamic_pointer_cast<crocoddyl::IntegratedActionModelEuler>(model);
+  REQUIRE(euler != nullptr);
+  auto differential = std::dynamic_pointer_cast<
+      crocoddyl::DifferentialActionModelFreeFwdDynamics>(
+      euler->get_differential());
+  REQUIRE(differential != nullptr);
+  CHECK(differential->get_costs()->get_costs().count("x") == 1);
 }
 
 TEST_CASE("registering the same name twice throws") {

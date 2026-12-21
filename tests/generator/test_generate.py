@@ -47,6 +47,20 @@ class BuiltIns(Temp):
             self.assertTrue((self.dir / f"src/{where}.cpp").is_file())
         self.assertTrue((self.dir / "src/types.cpp").is_file())
 
+    def test_dynamics_model_build_depends_on_crocoddyl(self):
+        generate.generate("crocoddyl-toml", self.dir, builtins(), [])
+        header = (self.dir / "include/crocoddyl-toml/dynamics/free_fwd.hpp").read_text()
+        self.assertIn(
+            "#if CROCODDYL_TOML_DYNAMICS_MODEL\n"
+            "std::shared_ptr<crocoddyl::DynamicsModelAbstract> build(\n",
+            header,
+        )
+        self.assertIn(
+            "#else\n"
+            "std::shared_ptr<crocoddyl::DifferentialActionModelAbstract> build(\n",
+            header,
+        )
+
     def test_output_is_deterministic(self):
         first, second = self.dir / "first", self.dir / "second"
         generate.generate("crocoddyl-toml", first, builtins(), [])
@@ -130,11 +144,7 @@ class Downstream(Temp):
         )
         self.assertIn('#include "crocoddyl-toml/build.hpp"', header)
         source = (self.dir / "src/types.cpp").read_text()
-        self.assertIn(
-            "erase_build<DistanceResidualSpec, crocoddyl::ResidualModelAbstract,\n"
-            "                            crocoddyl_toml::ResidualArgs>(&build)",
-            source,
-        )
+        self.assertIn("erase_build<DistanceResidualSpec>(&build)", source)
 
     def test_registration_registers_the_built_ins_first(self):
         self.run_sample()
@@ -265,6 +275,17 @@ class Errors(Temp):
         self.check(
             self.schema(x={"type": "array", "x-cpp-type": "Eigen::Vector3d"}),
             "unsupported x-cpp-type",
+        )
+
+    def test_x_dynamics_model(self):
+        self.check(
+            {**self.schema(), "x-dynamics-model": True},
+            "x-dynamics-model: only a dynamics type has it, true",
+        )
+        self.check(
+            {**self.schema(), "x-dynamics-model": False},
+            "x-dynamics-model: only a dynamics type has it, true",
+            family="dynamics",
         )
 
     def test_x_family(self):

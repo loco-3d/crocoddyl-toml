@@ -12,6 +12,9 @@
 #include <crocoddyl/core/integrator/euler.hpp>
 #include <crocoddyl/core/optctrl/shooting.hpp>
 #include <crocoddyl/multibody/actions/free-fwddyn.hpp>
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+#include <crocoddyl/multibody/dynamics/constrained-forward.hpp>
+#endif
 #include <crocoddyl/multibody/actuations/full.hpp>
 #include <set>
 #include <string>
@@ -46,16 +49,36 @@ std::string error_of(const std::string& text,
   return "";
 }
 
-std::shared_ptr<crocoddyl::DifferentialActionModelFreeFwdDynamics> dynamics(
-    const std::shared_ptr<crocoddyl::ActionModelAbstract>& model) {
+/// The parts of a free_fwd model integrated with euler: a dynamics model
+/// with the costs and constraints in the integrator, or a differential
+/// action model holding them.
+struct FreeFwd {
+  const void* dynamics;
+  std::shared_ptr<crocoddyl::StateAbstract> state;
+  std::shared_ptr<crocoddyl::ActuationModelAbstract> actuation;
+  std::shared_ptr<crocoddyl::CostModelSum> costs;
+  std::shared_ptr<crocoddyl::ConstraintModelManager> constraints;
+};
+
+FreeFwd dynamics(const std::shared_ptr<crocoddyl::ActionModelAbstract>& model) {
   auto euler =
       std::dynamic_pointer_cast<crocoddyl::IntegratedActionModelEuler>(model);
   REQUIRE(euler != nullptr);
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+  auto free_fwd =
+      std::dynamic_pointer_cast<crocoddyl::DynamicsModelConstrainedForward>(
+          euler->get_dynamics());
+  REQUIRE(free_fwd != nullptr);
+  return {free_fwd.get(), free_fwd->get_state(), free_fwd->get_actuation(),
+          euler->get_costs(), euler->get_constraints()};
+#else
   auto free_fwd = std::dynamic_pointer_cast<
       crocoddyl::DifferentialActionModelFreeFwdDynamics>(
       euler->get_differential());
   REQUIRE(free_fwd != nullptr);
-  return free_fwd;
+  return {free_fwd.get(), free_fwd->get_state(), free_fwd->get_actuation(),
+          free_fwd->get_costs(), free_fwd->get_constraints()};
+#endif
 }
 
 /// Every object of a model built from a file, with what it is.
@@ -64,12 +87,12 @@ std::vector<std::pair<std::string, const void*>> objects(
   const auto free_fwd = dynamics(model);
   std::vector<std::pair<std::string, const void*>> out = {
       {"integrated model", model.get()},
-      {"differential model", free_fwd.get()},
-      {"actuation", free_fwd->get_actuation().get()},
-      {"costs", free_fwd->get_costs().get()},
-      {"constraints", free_fwd->get_constraints().get()},
+      {"dynamics", free_fwd.dynamics},
+      {"actuation", free_fwd.actuation.get()},
+      {"costs", free_fwd.costs.get()},
+      {"constraints", free_fwd.constraints.get()},
   };
-  for (const auto& [name, item] : free_fwd->get_costs()->get_costs()) {
+  for (const auto& [name, item] : free_fwd.costs->get_costs()) {
     auto cost =
         std::dynamic_pointer_cast<crocoddyl::CostModelResidual>(item->cost);
     REQUIRE(cost != nullptr);
@@ -77,8 +100,7 @@ std::vector<std::pair<std::string, const void*>> objects(
     out.emplace_back("residual of " + name, cost->get_residual().get());
     out.emplace_back("activation of " + name, cost->get_activation().get());
   }
-  for (const auto& [name, item] :
-       free_fwd->get_constraints()->get_constraints()) {
+  for (const auto& [name, item] : free_fwd.constraints->get_constraints()) {
     out.emplace_back("constraint " + name, item->constraint.get());
     out.emplace_back("residual of " + name,
                      item->constraint->get_residual().get());
@@ -119,8 +141,7 @@ TEST_CASE("two build_model calls share no object") {
   }
   CHECK(all.size() == 2 * first.size());
   // Only the context's objects are shared, by design.
-  CHECK(dynamics(build_model(document, "m", kContext, 0.01))->get_state() ==
-        kPanda);
+  CHECK(dynamics(build_model(document, "m", kContext, 0.01)).state == kPanda);
 }
 
 TEST_CASE("an actuation from the context is shared, as given") {
@@ -130,7 +151,7 @@ TEST_CASE("an actuation from the context is shared, as given") {
       "format = 1\n[models.m]\ndynamics = { type = \"free_fwd\" }\n"
       "integrator = { type = \"euler\" }\n",
       "test.toml");
-  CHECK(dynamics(build_model(document, "m", context, 0.01))->get_actuation() ==
+  CHECK(dynamics(build_model(document, "m", context, 0.01)).actuation ==
         context.actuation);
 }
 
@@ -231,7 +252,7 @@ TEST_CASE("build_problem: one model per node, with the node's dt") {
             problem->get_runningModels()[i]);
     REQUIRE(euler != nullptr);
     CHECK(euler->get_dt() == (i < 20 ? 0.01 : 0.02));
-    CHECK(dynamics(euler)->get_costs()->get_costs().size() == 3);
+    CHECK(dynamics(euler).costs->get_costs().size() == 3);
     models.insert(euler.get());
   }
   CHECK(models.size() == 30);
@@ -240,7 +261,7 @@ TEST_CASE("build_problem: one model per node, with the node's dt") {
           problem->get_terminalModel());
   REQUIRE(terminal != nullptr);
   CHECK(terminal->get_dt() == 0.0);
-  CHECK(dynamics(terminal)->get_costs()->get_costs().size() == 2);
+  CHECK(dynamics(terminal).costs->get_costs().size() == 2);
   // It runs.
   CHECK(std::isfinite(problem->calc(
       std::vector<Eigen::VectorXd>(31, x0),
