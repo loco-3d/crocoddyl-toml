@@ -16,6 +16,16 @@
 
 #include "crocoddyl-toml/spec.hpp"
 
+/// 1 if crocoddyl has dynamics models (crocoddyl::DynamicsModelAbstract,
+/// after 3.2.1): the built-in types use them, and dynamics types returning a
+/// DifferentialActionModelAbstract are deprecated, as crocoddyl deprecates
+/// integrating one.
+#if __has_include(<crocoddyl/core/dynamics-base.hpp>)
+#define CROCODDYL_TOML_DYNAMICS_MODEL 1
+#else
+#define CROCODDYL_TOML_DYNAMICS_MODEL 0
+#endif
+
 namespace crocoddyl {
 // From crocoddyl/multibody/fwd.hpp, which pulls in most of pinocchio.
 template <typename Scalar>
@@ -107,19 +117,32 @@ std::size_t frame_id(const crocoddyl::StateMultibody& state,
 //                                const <Family>Args& args, const Where& where);
 // with Model the crocoddyl base class of the family.
 
-/// dynamics: Model = crocoddyl::DifferentialActionModelAbstract.
+/// dynamics: Model = crocoddyl::DifferentialActionModelAbstract, or, for a
+/// type whose schema has "x-dynamics-model": true and if
+/// CROCODDYL_TOML_DYNAMICS_MODEL, crocoddyl::DynamicsModelAbstract.
 struct DynamicsArgs {
   const BuildContext& context;
   std::shared_ptr<crocoddyl::ActuationModelAbstract> actuation;
+  /// For a DifferentialActionModelAbstract; nullptr for a dynamics model,
+  /// whose integrator takes them (IntegratorArgs).
   std::shared_ptr<crocoddyl::CostModelSum> costs;
   /// nullptr if the model has no constraints.
   std::shared_ptr<crocoddyl::ConstraintModelManager> constraints;
 };
 
-/// integrator: Model = crocoddyl::ActionModelAbstract.
+/// integrator: Model = crocoddyl::ActionModelAbstract. Either `dynamics` or
+/// `dynamics_model` is set, after the dynamics type.
 struct IntegratorArgs {
+  /// Holds the costs and constraints.
   std::shared_ptr<crocoddyl::DifferentialActionModelAbstract> dynamics;
   double dt;  ///< seconds
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+  std::shared_ptr<crocoddyl::DynamicsModelAbstract> dynamics_model;
+  /// Of the model, with `dynamics_model`.
+  std::shared_ptr<crocoddyl::CostModelSum> costs;
+  /// nullptr if the model has no constraints.
+  std::shared_ptr<crocoddyl::ConstraintModelManager> constraints;
+#endif
 };
 
 /// actuation: Model = crocoddyl::ActuationModelAbstract.

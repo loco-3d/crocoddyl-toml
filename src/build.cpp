@@ -8,6 +8,9 @@
 #include <crocoddyl/core/costs/cost-sum.hpp>
 #include <crocoddyl/core/costs/residual.hpp>
 #include <crocoddyl/core/diff-action-base.hpp>
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+#include <crocoddyl/core/dynamics-base.hpp>
+#endif
 #include <crocoddyl/core/optctrl/shooting.hpp>
 #include <crocoddyl/core/residual-base.hpp>
 #include <crocoddyl/core/utils/exception.hpp>
@@ -188,6 +191,22 @@ std::shared_ptr<crocoddyl::ActionModelAbstract> build_model(
           constraint.active);
     }
   }
+#if CROCODDYL_TOML_DYNAMICS_MODEL
+  // A dynamics model leaves the costs and constraints to its integrator.
+  using DynamicsModelBuild =
+      detail::BuildFunction<crocoddyl::DynamicsModelAbstract, DynamicsArgs>;
+  if (std::any_cast<DynamicsModelBuild>(
+          &detail::find_build("dynamics", spec.dynamics.type)) != nullptr) {
+    IntegratorArgs args{nullptr, dt};
+    args.dynamics_model = build_typed<crocoddyl::DynamicsModelAbstract>(
+        "dynamics", spec.dynamics,
+        DynamicsArgs{context, actuation, nullptr, nullptr}, source);
+    args.costs = std::move(costs);
+    args.constraints = std::move(constraints);
+    return build_typed<crocoddyl::ActionModelAbstract>(
+        "integrator", spec.integrator, args, source);
+  }
+#endif
   auto dynamics = build_typed<crocoddyl::DifferentialActionModelAbstract>(
       "dynamics", spec.dynamics,
       DynamicsArgs{context, actuation, std::move(costs),

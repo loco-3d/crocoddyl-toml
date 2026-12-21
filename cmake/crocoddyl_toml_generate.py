@@ -53,6 +53,7 @@ KEYWORDS = {
     "x-scalar-broadcast",
     "x-cpp-type",
     "x-family",
+    "x-dynamics-model",
 }
 SIZES = {"nx", "ndx", "nv", "nu", "nr"}
 # Fixed: a library adds types to these families, never new families. For each,
@@ -471,7 +472,7 @@ class Struct:
         data = schema.data
         check_keywords(schema, "", data)
         allowed = {"type", "description", "properties", "required"}
-        allowed |= {"additionalProperties", "x-family"}
+        allowed |= {"additionalProperties", "x-family", "x-dynamics-model"}
         extra = sorted(set(data) - allowed)
         if extra:
             schema.fail("", f"{', '.join(extra)} not allowed at the root")
@@ -479,6 +480,13 @@ class Struct:
             schema.fail("type", 'must be "object"')
         if data.get("additionalProperties") is not False:
             schema.fail("additionalProperties", "must be false")
+        # The type builds a crocoddyl::DynamicsModelAbstract where crocoddyl
+        # has them (CROCODDYL_TOML_DYNAMICS_MODEL).
+        self.dynamics_model = "x-dynamics-model" in data
+        if self.dynamics_model and (
+            data["x-dynamics-model"] is not True or schema.family != "dynamics"
+        ):
+            schema.fail("x-dynamics-model", "only a dynamics type has it, true")
         properties = data.get("properties", {})
         required = data.get("required", [])
         if not isinstance(properties, dict):
@@ -581,13 +589,25 @@ def generate_header(target, struct):
     )
     if schema.family:
         model, args = FAMILIES[schema.family]
-        out.append(
-            f'\n/// Builds the {schema.family} "{schema.name}". Written by hand, in the\n'
-            f"/// sources of {target}; registered with the type.\n"
-            f"std::shared_ptr<{model}> build(\n"
+        declaration = (
+            "std::shared_ptr<{}> build(\n"
             f"    const {schema.struct}& spec, const {LIB}{args}& args,\n"
             f"    const {LIB}Where& where);"
         )
+        out.append(
+            f'\n/// Builds the {schema.family} "{schema.name}". Written by hand, in the\n'
+            f"/// sources of {target}; registered with the type."
+        )
+        if struct.dynamics_model:
+            out += [
+                "#if CROCODDYL_TOML_DYNAMICS_MODEL",
+                declaration.format("crocoddyl::DynamicsModelAbstract"),
+                "#else",
+                declaration.format(model),
+                "#endif",
+            ]
+        else:
+            out.append(declaration.format(model))
     out.append(f"\n}}  // namespace {identifier(target)}")
     return "\n".join(out) + "\n"
 
@@ -673,13 +693,13 @@ def generate_registration(target, structs):
         source.append(f"    {LIB}register_{identifier(BASE_TARGET)}_types();")
     for s in structs:
         if s.schema.family:
-            model, args = FAMILIES[s.schema.family]
+            # The model is deduced from build: a deprecated overload takes a
+            # differential action model where crocoddyl has dynamics models.
             source += [
                 f"    {DETAIL}register_type(",
                 f'        "{s.schema.family}", "{s.schema.name}",',
                 f"        &{DETAIL}parse_as<{s.schema.struct}>,",
-                f"        {DETAIL}erase_build<{s.schema.struct}, {model},",
-                f"                            {LIB}{args}>(&build));",
+                f"        {DETAIL}erase_build<{s.schema.struct}>(&build));",
             ]
     source += ["  });\n}", f"\n}}  // namespace {ident}"]
     return "\n".join(header) + "\n", "\n".join(source) + "\n"
